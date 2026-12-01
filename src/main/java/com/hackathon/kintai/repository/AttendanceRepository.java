@@ -40,4 +40,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
     // 特定ユーザーの履歴（期間指定フィルタ）
     List<Attendance> findAllByUserIdAndStartTimeBetweenOrderByStartTimeDesc(String userId, LocalDateTime start, LocalDateTime end);
+
+    // 勤務中（endTimeがnull）のレコードを出勤時間順で全件取得
+    List<Attendance> findByEndTimeIsNullOrderByStartTimeAsc();
 }

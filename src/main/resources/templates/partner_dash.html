@@ -20,7 +20,7 @@
     /* 2. 左右2分割レイアウト（PC表示） */
     .split-layout {
         display: grid;
-        grid-template-columns: 280px 1fr;
+        grid-template-columns: 300px 1fr;
         min-height: calc(100vh - 56px);
     }
 
@@ -31,7 +31,7 @@
         padding: 20px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 18px;
     }
 
     /* 右ペイン（メインコンテンツ領域） */
@@ -60,7 +60,7 @@
         }
     }
 
-    /* 3. 左ペイン内のメニューボタン（管理者 → ログアウト → マイページ → 設定） */
+    /* 3. 左ペイン内のメニューボタン（管理者 → ログアウト → マイページ） */
     .side-menu-list {
         display: flex;
         flex-direction: column;
@@ -104,10 +104,49 @@
     }
     .icon-pink   { background-color: #e83e8c; }
     .icon-orange { background-color: #f05a28; }
-    .icon-blue   { background-color: #0d6efd; }
     .icon-gray   { background-color: #8c959e; }
 
-    /* 4. セクション・カードデザイン */
+    /* 4. 勤務中メンバー一覧パネル（左メニュー内） */
+    .working-members-box {
+        background: #fff;
+        border: 1px solid #dce1e7;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .working-members-header {
+        padding: 10px 14px;
+        background: #fff;
+        border-bottom: 1px solid #ebedf0;
+        font-weight: 700;
+        font-size: 0.88rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .working-members-list {
+        max-height: 420px;
+        overflow-y: auto;
+    }
+    .working-member-item {
+        padding: 11px 14px;
+        border-bottom: 1px solid #f1f3f5;
+        font-size: 0.85rem;
+    }
+    .working-member-item:last-child {
+        border-bottom: none;
+    }
+    .status-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .status-dot-work { background-color: #0d6efd; }
+    .status-dot-rest { background-color: #ffc107; }
+
+    /* 5. セクション・カードデザイン */
     .modern-section {
         background: #fff;
         border: 1px solid #e0e4e8;
@@ -154,7 +193,7 @@
     }
     .btn-jinjer-search:hover { background: #0d6efd; color: #fff; }
 
-    /* 5. その他パーツ */
+    /* 6. その他パーツ */
     #rangePicker { background-color: #fff !important; cursor: pointer; }
     #live-clock { font-family: 'Courier New', monospace; }
     .password-toggle-btn {
@@ -194,8 +233,10 @@
     <!-- ▼ 左右2分割コンテナ ▼ -->
     <div class="split-layout">
 
-        <!-- 【左ペイン】メニュー欄（管理者 → ログアウト → マイページ → 設定） -->
+        <!-- 【左ペイン】メニュー欄 ＋ 勤務中メンバー一覧 -->
         <aside class="left-sidebar-pane">
+            
+            <!-- 1. 操作メニュー（管理者 → ログアウト → マイページ） -->
             <div>
                 <div class="small fw-bold text-muted mb-2 ps-1">メニュー</div>
                 <div class="side-menu-list">
@@ -216,21 +257,56 @@
                         <span class="icon-circle icon-pink"><i class="bi bi-person-fill"></i></span>
                         <span>マイページ</span>
                     </button>
+                </div>
+            </div>
 
-                    <!-- ④ 設定 -->
-                    <div class="dropdown w-100">
-                        <button type="button" class="side-card-btn dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="icon-circle icon-blue"><i class="bi bi-gear-fill"></i></span>
-                            <span class="me-auto">設定</span>
-                        </button>
-                        <ul class="dropdown-menu shadow-sm border w-100">
-                            <li><h6 class="dropdown-header">アカウント管理</h6></li>
-                            <li><a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#myPageModal"><i class="bi bi-person me-2"></i>プロフィール編集</a></li>
-                            <li><a class="dropdown-item py-2" href="#" data-bs-toggle="modal" data-bs-target="#pwModal"><i class="bi bi-key me-2"></i>パスワード変更</a></li>
-                        </ul>
+            <!-- 2. 勤務中の人・部署・電話番号一覧 -->
+            <div class="working-members-box">
+                <div class="working-members-header">
+                    <span><i class="bi bi-people-fill text-primary me-1"></i>勤務中のメンバー</span>
+                    <span class="badge bg-primary rounded-pill" th:text="${workingUsers != null ? #lists.size(workingUsers) : 0} + '名'">0名</span>
+                </div>
+
+                <div class="working-members-list">
+                    <!-- 勤務中ユーザーリストのループ -->
+                    <div class="working-member-item" th:each="u : ${workingUsers}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">
+                                <span class="status-dot" th:classappend="${u.status == 'REST' ? 'status-dot-rest' : 'status-dot-work'}"></span>
+                                <span th:text="${u.name}">山田 太郎</span>
+                            </span>
+                            <span class="badge"
+                                  style="font-size: 0.7rem;"
+                                  th:classappend="${u.status == 'REST' ? 'bg-warning text-dark' : 'bg-primary-subtle text-primary border border-primary-subtle'}"
+                                  th:text="${u.status == 'REST' ? '休憩中' : '勤務中'}">
+                                勤務中
+                            </span>
+                        </div>
+
+                        <!-- 部署（u.department） -->
+                        <div class="text-muted small mb-1">
+                            <i class="bi bi-building me-1"></i>
+                            <span th:text="${u.department != null && !#strings.isEmpty(u.department) ? u.department : '部署未設定'}">部署1</span>
+                        </div>
+
+                        <!-- 電話番号（u.phoneNumber） -->
+                        <div class="small">
+                            <i class="bi bi-telephone me-1 text-secondary"></i>
+                            <a th:if="${u.phoneNumber != null && !#strings.isEmpty(u.phoneNumber)}"
+                               th:href="'tel:' + ${u.phoneNumber}"
+                               th:text="${u.phoneNumber}"
+                               class="text-decoration-none text-dark fw-medium">090-0000-0000</a>
+                            <span th:if="${u.phoneNumber == null || #strings.isEmpty(u.phoneNumber)}" class="text-muted">未登録</span>
+                        </div>
+                    </div>
+
+                    <!-- 勤務中の人がいない場合の表示 -->
+                    <div th:if="${#lists.isEmpty(workingUsers)}" class="p-4 text-center text-muted small">
+                        現在勤務中のメンバーはいません
                     </div>
                 </div>
             </div>
+
         </aside>
 
         <!-- 【右ペイン】打刻パネル・検索・勤務履歴 -->
@@ -348,7 +424,7 @@
     </div>
     <!-- ▲ 左右2分割コンテナここまで ▲ -->
 
-    <!-- ▼ マイページ詳細モーダル（電話番号・勤務場所入力欄付き） ▼ -->
+    <!-- マイページ詳細モーダル（電話番号・部署入力欄付き） -->
     <div class="modal fade" id="myPageModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
@@ -399,33 +475,29 @@
                                    th:value="${session.user != null ? session.user.name : ''}" required maxlength="50">
                         </div>
 
-                        <!-- 追加：電話番号 -->
+                        <!-- 部署（管理者画面と同じ部署1〜部署10） -->
                         <div class="mb-3">
+                            <label for="modalUserDepartment" class="form-label small fw-bold text-muted">
+                                <i class="bi bi-building me-1"></i>部署
+                            </label>
+                            <select name="department" id="modalUserDepartment" class="form-select">
+                                <option value="">部署を選択してください</option>
+                                <option th:each="i : ${#numbers.sequence(1, 10)}" 
+                                        th:value="'部署' + ${i}"
+                                        th:text="'部署' + ${i}"
+                                        th:selected="${session.user != null && session.user.department == '部署' + i}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- 電話番号（name="phoneNumber"、値は session.user.phone から取得） -->
+                        <div class="mb-4">
                             <label for="modalUserPhone" class="form-label small fw-bold text-muted">
                                 <i class="bi bi-telephone me-1"></i>電話番号
                             </label>
-                            <input type="tel" name="phone" id="modalUserPhone" class="form-control" 
+                            <input type="tel" name="phoneNumber" id="modalUserPhone" class="form-control" 
                                    th:value="${session.user != null ? session.user.phone : ''}" 
                                    placeholder="例: 090-1234-5678" maxlength="20" pattern="^[0-9\-]+$">
-                        </div>
-
-                        <!-- 追加：勤務場所 -->
-                        <div class="mb-4">
-                            <label for="modalUserWorkplace" class="form-label small fw-bold text-muted">
-                                <i class="bi bi-geo-alt me-1"></i>勤務場所
-                            </label>
-                            <select name="workplace" id="modalUserWorkplace" class="form-select">
-                                <option value="">選択してください</option>
-                                <option value="本社" th:selected="${session.user != null && session.user.workplace == '本社'}">本社</option>
-                                <option value="広島支店" th:selected="${session.user != null && session.user.workplace == '広島支店'}">広島支店</option>
-                                <option value="店舗・現場" th:selected="${session.user != null && session.user.workplace == '店舗・現場'}">店舗・現場</option>
-                                <option value="リモート・在宅" th:selected="${session.user != null && session.user.workplace == 'リモート・在宅'}">リモート・在宅</option>
-                            </select>
-                            <!-- 自由入力にしたい場合は上の<select>を消して下の<input>を使用してください
-                            <input type="text" name="workplace" id="modalUserWorkplace" class="form-control" 
-                                   th:value="${session.user != null ? session.user.workplace : ''}" 
-                                   placeholder="例: 広島本社 / リモート" maxlength="100">
-                            -->
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center pt-2 border-top">
@@ -439,7 +511,6 @@
             </div>
         </div>
     </div>
-    <!-- ▲ マイページ詳細モーダルここまで ▲ -->
 
     <!-- パスワード変更モーダル -->
     <div class="modal fade" id="pwModal" tabindex="-1">

@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,6 +25,14 @@ public class PartnerController {
     private AttendanceRepository attendanceRepo;
     @Autowired
     private UserRepository userRepo;
+
+    // 画面表示用の勤務中メンバー情報クラス
+    public static class WorkingMemberView {
+        public String name;
+        public String status;
+        public String department;
+        public String phoneNumber;
+    }
 
     // セッションチェック共通ロジック
     private boolean isInvalidSession(HttpSession session) {
@@ -64,6 +73,27 @@ public class PartnerController {
             currentStatus = (active.getBreakStartTime() != null && active.getBreakEndTime() == null) ? "REST" : "WORK";
         }
 
+        // 現在勤務中（退勤していない）メンバー一覧を作成
+        List<Attendance> activeAttendances = attendanceRepo.findByEndTimeIsNullOrderByStartTimeAsc();
+        List<WorkingMemberView> workingUsers = new ArrayList<>();
+
+        for (Attendance att : activeAttendances) {
+            WorkingMemberView memberInfo = new WorkingMemberView();
+            memberInfo.status = (att.getBreakStartTime() != null && att.getBreakEndTime() == null) ? "REST" : "WORK";
+
+            User member = userRepo.findByUserId(att.getUserId()).orElse(null);
+            if (member != null) {
+                memberInfo.name = member.getName();
+                memberInfo.department = member.getDepartment();
+                memberInfo.phoneNumber = member.getPhone();
+            } else {
+                memberInfo.name = att.getUserName();
+                memberInfo.department = "";
+                memberInfo.phoneNumber = "";
+            }
+            workingUsers.add(memberInfo);
+        }
+
         List<Attendance> allHistories = attendanceRepo.findAllByUserIdOrderByStartTimeDesc(user.getUserId());
         List<Attendance> filteredHistories;
         String titleLabel = "全期間の";
@@ -99,6 +129,7 @@ public class PartnerController {
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
         model.addAttribute("titleLabel", titleLabel);
+        model.addAttribute("workingUsers", workingUsers);
 
         return "partner_dash";
     }
@@ -197,11 +228,11 @@ public class PartnerController {
         return "redirect:/partner";
     }
 
-    // プロフィール（氏名・電話番号・勤務場所）更新
+    // プロフィール（氏名・部署・電話番号）更新
     @PostMapping("/profile-update")
     public String updateProfile(@RequestParam String name,
-            @RequestParam(required = false) String phone,
-            @RequestParam(required = false) String workplace,
+            @RequestParam(required = false) String department,
+            @RequestParam(required = false) String phoneNumber,
             HttpSession session,
             RedirectAttributes redirectAttributes) {
         if (isInvalidSession(session))
@@ -219,8 +250,8 @@ public class PartnerController {
         }
 
         user.setName(name.trim());
-        user.setPhone(phone);
-        user.setWorkplace(workplace);
+        user.setDepartment(department);
+        user.setPhone(phoneNumber);
         userRepo.save(user);
 
         session.setAttribute("user", user);
