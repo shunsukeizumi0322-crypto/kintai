@@ -1,94 +1,302 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ログイン</title>
+    <title>ログイン | Prime Worker</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     
-<style>
-    body { background-color: #f8f9fa; font-family: 'Inter', sans-serif; color: #333; }
-    
-    .login-container { 
-        min-height: 100vh; 
-        display: flex; 
-        align-items: center; 
-        justify-content: center; 
-        padding: 20px; /* スマホで画面端に張り付かないように余白を追加 */
-    }
-    
-    .login-card { 
-        background: #ffffff; 
-        border: 1px solid #eaeaea; 
-        border-radius: 12px; 
-        padding: 40px; 
-        width: 100%; 
-        max-width: 400px; 
-        box-shadow: 0 10px 25px rgba(0,0,0,0.02); 
-    }
-    
-    .form-label { font-size: 0.85rem; font-weight: 600; color: #666; margin-bottom: 0.5rem; }
-    
-    /* font-sizeを16pxにすることで、iOS等のスマホで入力時に画面が自動拡大するのを防ぎます */
-    .form-control { border-radius: 8px; padding: 12px 15px; border: 1px solid #ddd; font-size: 16px; }
-    
-    .password-toggle-btn { border: 1px solid #ddd; border-left: none; background: #fff; color: #888; border-radius: 0 8px 8px 0; padding: 0 15px; display: flex; align-items: center; transition: all 0.2s; }
-    .password-toggle-btn:hover { color: #000; background: #fdfdfd; }
-    
-    .btn-primary { background-color: #1a1a1a; border: none; border-radius: 8px; padding: 12px; font-weight: 600; margin-top: 10px; }
-    .alert { border-radius: 8px; font-size: 0.85rem; }
-    .forgot-link { font-size: 0.85rem; color: #888; text-decoration: none; }
-
-    /* --- スマホ・タブレット向けレスポンシブ設定 --- */
-    @media (max-width: 576px) {
-        .login-card { 
-            padding: 25px;      /* スマホでは余白を少し詰める */
-            box-shadow: none;   /* 影を消してフラットに */
-            border: none;       /* 枠線も消すと画面に馴染みます */
+    <style>
+        :root {
+            --primary-color: #2563eb;       /* メインのSaaSブルー */
+            --primary-hover: #1d4ed8;       /* ホバー時の濃いブルー */
+            --accent-color: #2563eb;        /* フォーカス時のアクセントブルー */
+            --accent-ring: rgba(37, 99, 235, 0.16);
+            --bg-base: #f8fafc;
+            --border-color: #e2e8f0;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
         }
-    }
-</style>
+
+        body {
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(at 50% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 55%),
+                radial-gradient(#cbd5e1 0.75px, transparent 0.75px);
+            background-size: 100% 100%, 24px 24px;
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .login-container { 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            justify-content: center; 
+            padding: 24px 16px;
+        }
+        
+        .login-card { 
+            position: relative;
+            background: #ffffff; 
+            border: 1px solid var(--border-color); 
+            border-radius: 16px; 
+            padding: 40px; 
+            width: 100%; 
+            max-width: 440px; /* 提案デザインと同じ440pxに統一 */
+            box-shadow: 
+                0 4px 6px -1px rgba(15, 23, 42, 0.03),
+                0 20px 35px -10px rgba(37, 99, 235, 0.08);
+            overflow: hidden;
+        }
+
+        /* カード上部のブルーグラデーションバー */
+        .login-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+
+        .logo-wrapper {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .logo-wrapper img {
+            max-width: 240px;
+            width: 100%;
+            height: auto;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+        }
+        
+        .form-label { 
+            font-size: 0.825rem; 
+            font-weight: 600; 
+            color: #475569; 
+            margin-bottom: 0.45rem; 
+        }
+
+        /* 入力グループ全体を一体としてフォーカス演出するラッパー */
+        .custom-input-group {
+            display: flex;
+            align-items: stretch;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background-color: #ffffff;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+
+        .custom-input-group:focus-within {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3.5px var(--accent-ring);
+        }
+
+        .input-icon {
+            display: flex;
+            align-items: center;
+            padding-left: 14px;
+            color: #94a3b8;
+            font-size: 1.05rem;
+            transition: color 0.2s ease;
+        }
+
+        .custom-input-group:focus-within .input-icon {
+            color: var(--accent-color);
+        }
+        
+        /* iOSでの自動ズーム防止のため16pxを維持 */
+        .custom-input-group .form-control { 
+            border: none;
+            box-shadow: none !important;
+            padding: 11px 14px; 
+            font-size: 16px; 
+            color: var(--text-main);
+            background: transparent;
+        }
+
+        .custom-input-group .form-control::placeholder {
+            color: #94a3b8;
+            font-size: 0.92rem;
+        }
+        
+        .password-toggle-btn { 
+            border: none;
+            background: transparent; 
+            color: #94a3b8; 
+            padding: 0 14px; 
+            display: flex; 
+            align-items: center; 
+            transition: color 0.2s ease; 
+        }
+
+        .password-toggle-btn:hover { 
+            color: var(--accent-color); 
+        }
+        
+        .btn-login { 
+            background-color: var(--primary-color); 
+            color: #ffffff;
+            border: none; 
+            border-radius: 10px; 
+            padding: 12px 16px; 
+            font-size: 0.95rem;
+            font-weight: 600; 
+            letter-spacing: 0.02em;
+            margin-top: 8px;
+            transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-login:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+
+        .btn-login:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-login:disabled {
+            background-color: #60a5fa;
+            opacity: 0.9;
+        }
+
+        .alert-custom { 
+            border: 1px solid #fecaca;
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border-radius: 10px; 
+            font-size: 0.85rem; 
+            padding: 12px 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .divider-line {
+            border-top: 1px solid #f1f5f9;
+            margin: 24px 0 18px;
+        }
+
+        .forgot-link { 
+            font-size: 0.84rem; 
+            color: var(--text-muted); 
+            text-decoration: none; 
+            font-weight: 500;
+            transition: color 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .forgot-link:hover {
+            color: var(--accent-color);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        /* --- スマホ・タブレット向けレスポンシブ設定 --- */
+        @media (max-width: 576px) {
+            body {
+                background: #ffffff;
+            }
+            .login-container {
+                justify-content: flex-start;
+                padding-top: 48px;
+            }
+            .login-card { 
+                padding: 24px 16px; 
+                box-shadow: none; 
+                border: none; 
+                border-radius: 0;
+            }
+            .login-card::before {
+                display: none;
+            }
+        }
+    </style>
 </head>
 <body>
 
     <div class="login-container">
         <div class="login-card">
-            <div style="text-align: center; margin-bottom: 15px;">
-                <img th:src="@{/images/logo.png}" alt="Prime Worker Logo" style="width: 300px; height: auto;">
+            <div class="logo-wrapper">
+                <img th:src="@{/images/logo.png}" alt="Prime Worker Logo">
+            </div>
+            <p class="login-subtitle">アカウント情報を入力してログインしてください</p>
+
+            <!-- エラーメッセージ表示 -->
+            <div th:if="${param.error}" class="alert-custom mb-4" role="alert">
+                <i class="bi bi-exclamation-circle-fill mt-1 flex-shrink-0"></i>
+                <div>
+                    <div th:if="${param.error[0] == 'already_logged_in'}">他の端末でログイン中のため、入れません。</div>
+                    <div th:if="${param.error[0] == 'user_not_found'}">ユーザーIDが存在しません。</div>
+                    <div th:if="${param.error[0] == 'invalid_password'}">パスワードが間違っています。</div>
+                    <div th:if="${param.error[0] == 'true'}">ログインに失敗しました。</div>
+                </div>
             </div>
 
-            <div th:if="${param.error}" class="alert alert-danger bg-danger-subtle text-danger mb-4">
-                <div th:if="${param.error[0] == 'already_logged_in'}">他の端末でログイン中のため、入れません。</div>
-                <div th:if="${param.error[0] == 'user_not_found'}">ユーザーIDが存在しません。</div>
-                <div th:if="${param.error[0] == 'invalid_password'}">パスワードが間違っています。</div>
-                <div th:if="${param.error[0] == 'true'}">ログインに失敗しました。</div>
-            </div>
-
-            <form th:action="@{/login}" method="post">
+            <form th:action="@{/login}" method="post" id="loginForm">
                 <div class="mb-3">
-                    <label class="form-label">ユーザーID または 名前</label>
-                    <input type="text" name="loginInfo" id="loginInfo" class="form-control" placeholder="ユーザーID または 名前を入力" required autocomplete="username">
+                    <label for="loginInfo" class="form-label">ユーザーID または 名前</label>
+                    <div class="custom-input-group">
+                        <span class="input-icon"><i class="bi bi-person"></i></span>
+                        <input type="text" name="loginInfo" id="loginInfo" class="form-control" 
+                               placeholder="ユーザーID または 名前を入力" required autofocus autocomplete="username">
+                    </div>
                 </div>
                 
                 <div class="mb-4">
-                    <label class="form-label">パスワード</label>
-                    <div class="input-group">
+                    <label for="password" class="form-label">パスワード</label>
+                    <div class="custom-input-group">
+                        <span class="input-icon"><i class="bi bi-lock"></i></span>
                         <input type="password" name="password" id="password" class="form-control" 
-                               inputmode="email" style="border-radius: 8px 0 0 8px;" placeholder="パスワードを入力" required autocomplete="current-password">
-                        <button class="btn password-toggle-btn" type="button" id="togglePassword">
+                               inputmode="email" placeholder="パスワードを入力" required autocomplete="current-password">
+                        <button class="password-toggle-btn" type="button" id="togglePassword" aria-label="パスワードの表示切り替え">
                             <i class="bi bi-eye-slash" id="eyeIcon"></i>
                         </button>
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100">ログイン</button>
+                <button type="submit" class="btn btn-login w-100" id="submitBtn">
+                    <span id="submitBtnText">ログイン</span>
+                </button>
             </form>
 
-            <div class="text-center mt-4">
-                <a th:href="@{/forgot-password}" class="forgot-link">パスワードを忘れた場合はこちら</a>
+            <div class="divider-line"></div>
+
+            <div class="text-center">
+                <a th:href="@{/forgot-password}" class="forgot-link">
+                    <i class="bi bi-question-circle"></i> パスワードを忘れた場合はこちら
+                </a>
             </div>
+        </div>
+
+        <div class="footer-note">
+            &copy; Prime Worker Attendance System
         </div>
     </div>
 
@@ -98,6 +306,7 @@
             const passwordField = document.getElementById('password');
             const eyeIcon = document.getElementById('eyeIcon');
 
+            // パスワード表示・非表示切り替え
             if (togglePassword && passwordField) {
                 togglePassword.addEventListener('click', () => {
                     const type = passwordField.type === 'password' ? 'text' : 'password';
@@ -107,6 +316,7 @@
                 });
             }
 
+            // 全角数字の半角自動変換
             const normalizeInput = (el) => {
                 const start = el.selectionStart;
                 const end = el.selectionEnd;
@@ -126,6 +336,18 @@
                 field.addEventListener('compositionend', () => normalizeInput(field));
                 field.addEventListener('blur', () => normalizeInput(field));
             });
+
+            // 送信時の二重クリック防止＆ローディング表示
+            const loginForm = document.getElementById('loginForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const submitBtnText = document.getElementById('submitBtnText');
+
+            if (loginForm && submitBtn) {
+                loginForm.addEventListener('submit', function() {
+                    submitBtn.disabled = true;
+                    submitBtnText.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>ログイン中...';
+                });
+            }
         });
     </script>
 </body>
