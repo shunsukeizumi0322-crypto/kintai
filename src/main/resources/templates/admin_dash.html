@@ -178,13 +178,14 @@
 
             <!-- 📱 画面切り替え用のタブボタン（左側に配置） -->
             <div class="nav flex-column nav-pills gap-2 mb-4" id="adminTab" role="tablist">
-                <button class="btn btn-primary text-start fw-bold active" id="history-tab" data-bs-toggle="pill"
-                    data-bs-target="#history-pane" type="button" role="tab">
-                    <i class="bi bi-clock-history me-2"></i> 勤怠履歴管理
+                <button class="nav-link" th:classappend="${activeTab == 'attendance'} ? 'active'" id="attendance-tab"
+                    data-bs-toggle="pill" data-bs-target="#attendance-pane" type="button" role="tab">
+                    <i class="bi bi-clock-history me-2"></i>勤怠履歴管理
                 </button>
-                <button class="btn btn-outline-primary text-start fw-bold" id="user-mgmt-tab" data-bs-toggle="pill"
-                    data-bs-target="#user-mgmt-pane" type="button" role="tab">
-                    <i class="bi bi-people-fill me-2"></i> 新規ユーザー登録・削除
+
+                <button class="nav-link" th:classappend="${activeTab == 'user-mgmt'} ? 'active'" id="user-mgmt-tab"
+                    data-bs-toggle="pill" data-bs-target="#user-mgmt-pane" type="button" role="tab">
+                    <i class="bi bi-people me-2"></i>新規ユーザー登録・削除
                 </button>
             </div>
 
@@ -205,7 +206,8 @@
             <div class="tab-content" id="adminTabContent">
 
                 <!-- ================= 1. 勤怠履歴管理タブ（デフォルトで表示） ================= -->
-                <div class="tab-pane fade show active" id="history-pane" role="tabpanel" aria-labelledby="history-tab">
+                <div class="tab-pane fade" th:classappend="${activeTab == 'attendance'} ? 'show active'"
+                    id="attendance-pane" role="tabpanel" aria-labelledby="attendance-tab">
                     <div class="card shadow-sm border-0">
                         <div class="card-header bg-white border-bottom p-3">
                             <div class="fw-bold mb-2 fs-5">打刻履歴管理</div>
@@ -352,17 +354,19 @@
                 </div>
 
                 <!-- ================= 2. 新規ユーザー登録・削除タブ（ボタンクリックで表示） ================= -->
-                <div class="tab-pane fade" id="user-mgmt-pane" role="tabpanel" aria-labelledby="user-mgmt-tab">
+                <div class="tab-pane fade" th:classappend="${activeTab == 'user-mgmt'} ? 'show active'"
+                    id="user-mgmt-pane" role="tabpanel" aria-labelledby="user-mgmt-tab">
                     <div class="row g-4">
 
-                        <!-- 左側：新規ユーザー登録カード（項目追加版） -->
+                        <!-- 左側：新規ユーザー登録カード -->
                         <div class="col-lg-6">
                             <div class="card shadow-sm border-0">
                                 <div class="card-header bg-primary text-white fw-bold">
                                     <i class="bi bi-person-plus-fill me-2"></i>新規ユーザー登録
                                 </div>
                                 <div class="card-body p-4 bg-white">
-                                    <form action="/admin/register" method="post" autocomplete="off">
+                                    <form action="/admin/register" method="post" autocomplete="off"
+                                        onsubmit="handleRegisterSubmit(this)">
                                         <input type="hidden" name="filterUserId" th:value="${selectedUserId}">
                                         <input type="hidden" name="filterMonth" th:value="${selectedMonth}">
                                         <input type="hidden" name="filterStartDate" th:value="${selectedStartDate}">
@@ -396,16 +400,16 @@
                                         </div>
 
                                         <!-- 部署選択 -->
-                                        <!-- 部署選択 -->
                                         <div class="mb-3">
                                             <label class="form-label fw-bold small">部署選択</label>
                                             <select name="department" class="form-select form-select-sm">
                                                 <option value="" selected>部署を選択してください</option>
-                                                <option th:each="i : ${#numbers.sequence(1, 10)}" th:value="'部署' + ${i}"
-                                                    th:text="'部署' + ${i}">
+                                                <option th:each="d : ${departmentList}" th:value="${d.name}"
+                                                    th:text="${d.name}">
                                                 </option>
                                             </select>
                                         </div>
+
                                         <!-- 電話番号 -->
                                         <div class="mb-3">
                                             <label class="form-label fw-bold small">電話番号</label>
@@ -413,7 +417,8 @@
                                                 placeholder="090-0000-0000">
                                         </div>
 
-                                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold py-2">
+                                        <button type="submit" id="registerSubmitBtn"
+                                            class="btn btn-primary btn-sm w-100 fw-bold py-2">
                                             <i class="bi bi-check-lg me-1"></i>ユーザーを登録する
                                         </button>
                                     </form>
@@ -421,8 +426,63 @@
                             </div>
                         </div>
 
-                        <!-- 右側：従業員一覧・削除管理カード -->
+                        <!-- 右側：上に部署作成・削除、下に登録済み従業員一覧・削除 -->
                         <div class="col-lg-6">
+                            <!-- 部署の新規作成・削除カード -->
+                            <div class="card shadow-sm border-0 mb-4">
+                                <div
+                                    class="card-header bg-secondary text-white fw-bold d-flex justify-content-between align-items-center">
+                                    <span><i class="bi bi-building-add me-2"></i>部署の新規作成・削除</span>
+                                    <span class="badge bg-light text-dark"
+                                        th:text="${#lists.size(departmentList)} + ' / 10 部署'">0 / 10 部署</span>
+                                </div>
+                                <div class="card-body p-4 bg-white">
+                                    <!-- 部署作成フォーム -->
+                                    <form action="/admin/departments" method="post" class="d-flex gap-2">
+                                        <input type="hidden" name="filterUserId" th:value="${selectedUserId}">
+                                        <input type="hidden" name="filterMonth" th:value="${selectedMonth}">
+                                        <input type="hidden" name="filterStartDate" th:value="${selectedStartDate}">
+                                        <input type="hidden" name="filterEndDate" th:value="${selectedEndDate}">
+
+                                        <input type="text" name="departmentName" class="form-control form-control-sm"
+                                            placeholder="例: 営業部 / 開発1課" maxlength="50"
+                                            th:disabled="${#lists.size(departmentList) >= 10}" required>
+                                        <button type="submit" class="btn btn-secondary btn-sm fw-bold text-nowrap px-3"
+                                            th:disabled="${#lists.size(departmentList) >= 10}">
+                                            追加
+                                        </button>
+                                    </form>
+                                    <div th:if="${#lists.size(departmentList) >= 10}" class="text-danger small mt-2">
+                                        ※部署数が上限（10部署）に達しています。
+                                    </div>
+
+                                    <hr class="my-3">
+
+                                    <!-- 部署削除フォーム -->
+                                    <form action="/admin/departments/delete" method="post" class="d-flex gap-2"
+                                        onsubmit="return confirm('選択した部署を削除しますか？');">
+                                        <input type="hidden" name="filterUserId" th:value="${selectedUserId}">
+                                        <input type="hidden" name="filterMonth" th:value="${selectedMonth}">
+                                        <input type="hidden" name="filterStartDate" th:value="${selectedStartDate}">
+                                        <input type="hidden" name="filterEndDate" th:value="${selectedEndDate}">
+
+                                        <select name="departmentId" class="form-select form-select-sm"
+                                            th:disabled="${#lists.isEmpty(departmentList)}" required>
+                                            <option value="" selected disabled>削除する部署を選択</option>
+                                            <option th:each="d : ${departmentList}" th:value="${d.id}"
+                                                th:text="${d.name}">
+                                            </option>
+                                        </select>
+                                        <button type="submit"
+                                            class="btn btn-outline-danger btn-sm fw-bold text-nowrap px-3"
+                                            th:disabled="${#lists.isEmpty(departmentList)}">
+                                            削除
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- 登録済み従業員一覧・削除カード -->
                             <div class="card shadow-sm border-0">
                                 <!-- ヘッダー -->
                                 <div
@@ -431,11 +491,12 @@
                                     <select id="departmentFilter" class="form-select form-select-sm text-dark"
                                         style="width: 140px;" onchange="filterEmployeesByDept(this)">
                                         <option value="">すべての部署</option>
-                                        <option th:each="i : ${#numbers.sequence(1, 10)}" th:value="'部署' + ${i}"
-                                            th:text="'部署' + ${i}">
+                                        <option th:each="d : ${departmentList}" th:value="${d.name}"
+                                            th:text="${d.name}">
                                         </option>
                                     </select>
                                 </div>
+                                <!-- 従業員一覧の本体（既存のリスト・削除ボタン部分が続く箇所） -->
 
                                 <!-- 💡 DBのユーザー一覧（userList）を表示するボディ部分 -->
                                 <div class="card-body p-3 bg-white" style="max-height: 600px; overflow-y: auto;">
@@ -628,6 +689,11 @@
             }
         }
         function handleRegisterSubmit(form) {
+            if (form.dataset.submitting == 'true') {
+                return false;
+            }
+            form.dataset.submitting = 'true';
+
             const btn = document.getElementById('registerSubmitBtn');
             if (btn) {
                 btn.disabled = true;

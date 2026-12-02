@@ -17,4 +17,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByName(String name);
     // ユーザーが何人いるか数える（自動ID割り振りに使用）
     long count();
+
+    long countByDepartment(String department);
 }

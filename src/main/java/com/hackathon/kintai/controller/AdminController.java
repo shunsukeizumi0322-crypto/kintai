@@ -9,14 +9,17 @@ import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.hackathon.kintai.model.Attendance;
+import com.hackathon.kintai.model.Department;
 import com.hackathon.kintai.model.User;
 import com.hackathon.kintai.repository.AttendanceRepository;
+import com.hackathon.kintai.repository.DepartmentRepository;
 import com.hackathon.kintai.repository.UserRepository;
 
 import jakarta.servlet.http.HttpServletResponse; // 💡 追加
@@ -30,6 +33,7 @@ public class AdminController {
 
     private final UserRepository userRepo;
     private final AttendanceRepository attendanceRepo;
+    private final DepartmentRepository departmentRepo;
 
     // 💡 管理者のセッションチェックを行う共通ロジック
     private boolean isInvalidAdminSession(HttpSession session) {
@@ -71,6 +75,7 @@ public class AdminController {
 
     @GetMapping
     public String dashboard(HttpSession session, HttpServletResponse response, Model model,
+            @ModelAttribute("activeTab") String activeTab,
             @RequestParam(name = "userId", required = false) String userId,
             @RequestParam(name = "month", required = false) String month,
             @RequestParam(name = "startDate", required = false) String startDate,
@@ -79,6 +84,11 @@ public class AdminController {
         if (isInvalidAdminSession(session))
             return "redirect:/?error=already_logged_in";
         setNoCacheHeaders(response);
+
+        if (activeTab == null || activeTab.isBlank()) {
+            activeTab = "attendance";
+        }
+        model.addAttribute("activeTab", activeTab);
 
         List<User> userlist = userRepo.findAll();
         model.addAttribute("userList", userlist);
@@ -115,6 +125,9 @@ public class AdminController {
         model.addAttribute("selectedStartDate", startDate);
         model.addAttribute("selectedEndDate", endDate);
         model.addAttribute("histories", histories);
+
+        List<Department> departmentList = departmentRepo.findAll();
+        model.addAttribute("departmentList", departmentList);
 
         return "admin_dash";
     }
@@ -156,10 +169,21 @@ public class AdminController {
                 .orElse(1000);
 
         user.setUserId(String.valueOf(maxId + 1));
+
+        if (department != null && !department.isEmpty()) {
+            long currentMembers = userRepo.countByDepartment(department);
+            if (currentMembers >= 50) {
+                redirectAttributes.addFlashAttribute("error", "部署「" + department + "」は定員（50人）に達しています。");
+                keepFilters(redirectAttributes, filterUserId, filterMonth, filterStartDate, filterEndDate);
+                redirectAttributes.addFlashAttribute("activeTab", "user-mgmt");
+                return "redirect:/admin";
+            }
+        }
         userRepo.save(user);
 
         redirectAttributes.addFlashAttribute("success", "ユーザー「" + name + "」を登録しました。");
         keepFilters(redirectAttributes, filterUserId, filterMonth, filterStartDate, filterEndDate);
+        redirectAttributes.addFlashAttribute("activeTab", "user-mgmt");
         return "redirect:/admin";
     }
 
@@ -232,6 +256,7 @@ public class AdminController {
             if (!admin.getPassword().equals(adminPassword)) {
                 redirectAttributes.addFlashAttribute("error", "【エラー】パスワードが間違っています。削除できませんでした。");
                 keepFilters(redirectAttributes, filterUserId, filterMonth, filterStartDate, filterEndDate);
+                redirectAttributes.addFlashAttribute("activeTab", "user-mgmt");
                 return "redirect:/admin";
             }
         }
@@ -244,7 +269,7 @@ public class AdminController {
 
             userRepo.delete(targetUser);
             redirectAttributes.addFlashAttribute("success",
-                    "ユーザー「" + targetUser.getName() + "」と、対応するシフト・勤怠データを削除しました。");
+                    "ユーザー「" + targetUser.getName() + "」と、対応する勤怠データを削除しました。");
         }
 
         keepFilters(redirectAttributes, filterUserId, filterMonth, filterStartDate, filterEndDate);
@@ -329,6 +354,68 @@ public class AdminController {
         }
 
         keepFilters(redirectAttributes, filterUserId, filterMonth, filterStartDate, filterEndDate);
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/departments")
+    public String createDepartment(HttpSession session, HttpServletResponse response,
+            @RequestParam String departmentName,
+            @RequestParam(required = false) String filterUserId,
+            @RequestParam(required = false) String filterMonth,
+            @RequestParam(required = false) String filterStartDate,
+            @RequestParam(required = false) String filterEndDate,
+            RedirectAttributes redirectAttributes) {
+        if (isInvalidAdminSession(session))
+            return "redirect:/?error=already_logged_in";
+        setNoCacheHeaders(response);
+
+        String trimmedName = (departmentName != null) ? departmentName.trim() : "";
+        if (trimmedName.isEmpty()) {
+            redirectAttributes.addFlashAttribute("error", "部署名を入力してください。");
+        } else if (departmentRepo.count() >= 10) {
+            redirectAttributes.addFlashAttribute("error", "部署は最大10個までしか作成できません。");
+        } else if (departmentRepo.existsByName(trimmedName)) {
+            redirectAttributes.addFlashAttribute("error", "同じ名前の部署がすでに存在します。");
+        } else {
+            Department dept = new Department();
+            dept.setName(trimmedName);
+            departmentRepo.save(dept);
+            redirectAttributes.addFlashAttribute("success", "部署「" + trimmedName + "」を作成しました。");
+        }
+
+        keepFilters(redirectAttributes, filterUserId, filterMonth, filterStartDate, filterEndDate);
+        redirectAttributes.addFlashAttribute("activeTab", "user-mgmt");
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/departments/delete")
+    public String deleteDepartment(HttpSession session, HttpServletResponse response,
+            @RequestParam Long departmentId,
+            @RequestParam(required = false) String filterUserId,
+            @RequestParam(required = false) String filterMonth,
+            @RequestParam(required = false) String filterStartDate,
+            @RequestParam(required = false) String filterEndDate,
+            RedirectAttributes redirectAttributes) {
+        if (isInvalidAdminSession(session))
+            return "redirect:/?error=already_logged_in";
+        setNoCacheHeaders(response);
+
+        Department dept = departmentRepo.findById(departmentId).orElse(null);
+        if (dept == null) {
+            redirectAttributes.addFlashAttribute("error", "指定された部署が見つかりません。");
+        } else {
+            long memberCount = userRepo.countByDepartment(dept.getName());
+            if (memberCount > 0) {
+                redirectAttributes.addFlashAttribute("error",
+                        "部署「" + dept.getName() + "」に所属ユーザー（" + memberCount + "人）がいるため削除できません。");
+            } else {
+                departmentRepo.delete(dept);
+                redirectAttributes.addFlashAttribute("success", "部署「" + dept.getName() + "」を削除しました。");
+            }
+        }
+
+        keepFilters(redirectAttributes, filterUserId, filterMonth, filterStartDate, filterEndDate);
+        redirectAttributes.addFlashAttribute("activeTab", "user-mgmt");
         return "redirect:/admin";
     }
 }
